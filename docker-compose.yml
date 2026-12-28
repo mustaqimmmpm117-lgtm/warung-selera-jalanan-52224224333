@@ -1,0 +1,90 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: broker
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto:/mosquitto/external:ro
+      - broker-data:/mosquitto/data
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        mkdir -p /mosquitto/config /mosquitto/data &&
+        cp /mosquitto/external/mosquitto.conf /mosquitto/config/mosquitto.conf &&
+        cp /mosquitto/external/passwd /mosquitto/config/passwd &&
+        chown -R mosquitto:mosquitto /mosquitto/config /mosquitto/data &&
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -p 1883 -u \"$$MQTT_USER\" -P \"$$MQTT_PASS\" -t 'health/check' -m 'ok' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    environment:
+      - MQTT_USER=${MQTT_USER}
+      - MQTT_PASS=${MQTT_PASS}
+    restart: unless-stopped
+    networks:
+      - stall-net
+
+  web:
+    image: ${DOCKER_USER}/stall-web:${WEB_TAG}
+    container_name: web
+    ports:
+      - "8080:80"
+    volumes:
+      - web-orders:/data
+    environment:
+      - STALL_NAME=${STALL_NAME}
+      - MQTT_HOST=broker
+      - MQTT_PORT=1883
+      - MQTT_USER=${MQTT_USER}
+      - MQTT_PASS=${MQTT_PASS}
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - stall-net
+
+  fridge-sim:
+    image: ${DOCKER_USER}/fridge-sim:${FRIDGE_TAG}
+    container_name: fridge-sim
+    environment:
+      - STALL_NAME=${STALL_NAME}
+      - MQTT_HOST=broker
+      - MQTT_PORT=1883
+      - MQTT_USER=${MQTT_USER}
+      - MQTT_PASS=${MQTT_PASS}
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - stall-net
+
+  delivery-sim:
+    image: ${DOCKER_USER}/delivery-sim:${DELIVERY_TAG}
+    container_name: delivery-sim
+    environment:
+      - STALL_NAME=${STALL_NAME}
+      - MQTT_HOST=broker
+      - MQTT_PORT=1883
+      - MQTT_USER=${MQTT_USER}
+      - MQTT_PASS=${MQTT_PASS}
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - stall-net
+
+volumes:
+  web-orders:
+  broker-data:
+
+networks:
+  stall-net:
+    name: stall-net
+    driver: bridge

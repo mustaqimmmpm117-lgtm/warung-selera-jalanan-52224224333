@@ -1,0 +1,43 @@
+# === TASK 1: Dockerise Web App ===
+cd "C:\Users\muhdm\Downloads\UNIKL Aqim\sem 6\devops\devops-docker-lab\web"
+docker build -t stall-web:1.0.0 .
+docker images stall-web
+docker history stall-web:1.0.0
+docker run -d --name stall-web -p 8080:80 stall-web:1.0.0
+docker ps --filter "name=stall-web"
+docker build --progress=plain -t stall-web:1.0.0 .
+docker rm -f stall-web
+docker run -d --name stall-web -p 8080:80 stall-web:1.0.0
+
+# === TASK 2: Docker Hub ===
+docker login -u mustaqim711
+docker tag stall-web:1.0.0 mustaqim711/stall-web:1.0.0
+docker tag stall-web:1.0.0 mustaqim711/stall-web:1.1.0
+docker tag stall-web:1.0.0 mustaqim711/stall-web:latest
+docker push mustaqim711/stall-web:1.0.0
+docker push mustaqim711/stall-web:1.1.0
+docker push mustaqim711/stall-web:latest
+docker pull mustaqim711/stall-web:1.0.0
+docker image inspect mustaqim711/stall-web:1.0.0 --format '{{index .RepoDigests 0}}'
+
+# === TASK 3: Mosquitto MQTT Broker ===
+cd "C:\Users\muhdm\Downloads\UNIKL Aqim\sem 6\devops\devops-docker-lab"
+docker run -d --name mqtt-broker -p 1883:1883 -v "${PWD}\mosquitto:/mosquitto/external:ro" --entrypoint sh eclipse-mosquitto:2 -c "mkdir -p /mosquitto/config /mosquitto/data && cp /mosquitto/external/mosquitto.conf /mosquitto/config/mosquitto.conf && cp /mosquitto/external/passwd /mosquitto/config/passwd && chown -R mosquitto:mosquitto /mosquitto/config /mosquitto/data && exec mosquitto -c /mosquitto/config/mosquitto.conf"
+docker logs --tail 25 mqtt-broker
+docker run --rm --network host eclipse-mosquitto:2 mosquitto_sub -h host.docker.internal -u stall_user -P "[REDACTED]" -t "warung/52224224333/freezer/#" -v
+docker run --rm --network host eclipse-mosquitto:2 mosquitto_pub -h host.docker.internal -u stall_user -P "[REDACTED]" -t "warung/52224224333/freezer/temp" -m '{"id":"52224224333","temp":3.8,"seq":1}'
+docker run --rm --network host eclipse-mosquitto:2 mosquitto_pub -h host.docker.internal -u stall_user -P "[REDACTED]" -t "stall/fridge/fridge-01/alert" -m '{"id":"52224224333","temp":7.5,"status":"HIGH"}'
+docker run --rm --network mqtt-net eclipse-mosquitto:2 mosquitto_sub -h mqtt-broker-2 -u stall_user -P "[REDACTED]" -t "#" -v
+docker run --rm --network mqtt-net eclipse-mosquitto:2 mosquitto_pub -h mqtt-broker -u stall_user -P "[REDACTED]" -t "warung/52224224333/freezer/temp" -m '{"id":"52224224333","temp":4.1,"seq":"bridge-1"}'
+
+# === TASK 4: Docker Compose ===
+docker compose up -d
+docker compose ps
+docker compose exec broker mosquitto_sub -h localhost -u stall_user -P "[REDACTED]" -t "#" -v
+docker compose exec broker mosquitto_pub -h localhost -u stall_user -P "[REDACTED]" -t "warung/52224224333/order/new" -m '{"id":"52224224333","item":"Nasi Lemak","qty":1}'
+docker compose down
+docker compose up -d
+docker compose logs --tail 20 web fridge-sim
+
+# === TASK 5: Routing & Cloudflare Tunnel ===
+docker run --rm --network stall-net cloudflare/cloudflared:latest tunnel --url http://web:80
