@@ -9,7 +9,7 @@
 Containerised ordering storefront, freezer temperature monitor, and delivery tracking system built using Docker, Docker Hub, Eclipse Mosquitto MQTT, Docker Compose, and Google Sites backed by a Cloudflare Quick Tunnel.
 
 ## Links
-- **Google Site:** https://sites.google.com/view/warungselerajalanan-52224224333
+- **Google Site:** https://sites.google.com/view/warungselerajalanan52224224333
 - **Docker Hub (`web`):** https://hub.docker.com/r/mustaqim711/stall-web (`1.0.0`, `1.1.0`, `latest`)
 - **Docker Hub (`fridge-sim`):** https://hub.docker.com/r/mustaqim711/fridge-sim (`1.0.0`)
 - **Docker Hub (`delivery-sim`):** https://hub.docker.com/r/mustaqim711/delivery-sim (`1.0.0`)
