@@ -4,7 +4,7 @@ Stall Name: Warung Selera Jalanan 52224224333
 Contact / WhatsApp: 0194944512
 
 Google Site (Published):
-https://sites.google.com/view/warungselerajalanan-52224224333
+https://sites.google.com/view/warungselerajalanan52224224333
 
 Cloudflare Quick Tunnel (Active while container runs):
 https://brisbane-sponsored-sauce-moms.trycloudflare.com
